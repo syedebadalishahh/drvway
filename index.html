@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EBEEDRIVE | Drive Matrix Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], mono: ['"Fira Code"', 'monospace'] },
+                    colors: { midnight: '#090D16', glass: 'rgba(255, 255, 255, 0.03)', glassBorder: 'rgba(255, 255, 255, 0.08)' }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.5); }
+        .glow-indigo { box-shadow: 0 0 35px -5px rgba(99, 102, 241, 0.25); }
+        .text-gradient { background: linear-gradient(135deg, #818CF8 0%, #C084FC 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    </style>
+</head>
+<body class="bg-midnight text-slate-100 font-sans min-h-screen selection:bg-indigo-500 selection:text-white pb-12">
+
+    <div class="fixed top-0 left-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
+    <div class="fixed bottom-0 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
+
+    <header class="border-b border-glassBorder bg-midnight/60 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i data-lucide="cloud-lightning" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <span class="tracking-wider font-extrabold text-xl text-gradient">EBEEDRIVE</span>
+                    <span class="block text-[10px] text-slate-400 uppercase tracking-widest font-mono">v2.0 // Matrix Engine</span>
+                </div>
+            </div>
+            <div id="connection-pill" class="flex items-center space-x-2.5 bg-glass border border-glassBorder px-4 py-2 rounded-full transition-all duration-300">
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                <span id="status-text" class="text-xs font-semibold tracking-wide text-slate-300 font-mono">Checking Drive status...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 space-y-6">
+            <section class="bg-glass border border-glassBorder rounded-2xl p-6 backdrop-blur-md relative overflow-hidden group hover:border-indigo-500/30 transition-all">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-2xl -z-10"></div>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-2">
+                        <i data-lucide="key" class="w-4 h-4"></i> 1. OAuth Gatekeeper
+                    </h2>
+                    <span class="text-[11px] font-mono text-slate-500">auth.js</span>
+                </div>
+                <div id="auth-unlocked" class="hidden py-4 text-center space-y-2">
+                    <div class="w-12 h-12 bg-emerald-500/10 border border-emerald-500/20 rounded-full flex items-center justify-center mx-auto text-emerald-400">
+                        <i data-lucide="check-check" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-200">Session Securely Authenticated</p>
+                    <p class="text-xs text-slate-400 font-mono">OAuth2 Refresh Token active in storage</p>
+                </div>
+                <div id="auth-locked" class="space-y-4">
+                    <p class="text-xs text-slate-400 leading-relaxed">Your backend requires a handshake. Click below to generate your Google verification link.</p>
+                    <button onclick="requestAuthUrl()" class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] font-semibold text-xs py-3 px-4 rounded-xl transition shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2">
+                        <i data-lucide="external-link" class="w-4 h-4"></i> Generate Google Login URL
+                    </button>
+                    <div class="pt-2 border-t border-glassBorder space-y-2">
+                        <label class="block text-[11px] uppercase tracking-wider text-slate-400 font-mono">Paste Auth Code:</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="auth-code-input" placeholder="4/0AeaYSH..." class="flex-1 bg-midnight/80 border border-glassBorder rounded-xl px-3 py-2 text-xs font-mono text-indigo-300 focus:outline-none focus:border-indigo-500">
+                            <button onclick="submitAuthCode()" class="bg-purple-600 hover:bg-purple-500 px-4 rounded-xl text-xs font-bold transition flex items-center justify-center">Verify</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-glass border border-glassBorder rounded-2xl p-6 backdrop-blur-md flex flex-col h-[380px]">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-purple-400 flex items-center gap-2">
+                        <i data-lucide="folder-search" class="w-4 h-4"></i> 2. Target Locator
+                    </h2>
+                    <span class="text-[11px] font-mono text-slate-500">drive.js</span>
+                </div>
+                <div class="flex gap-2 mb-3">
+                    <button onclick="fetchDriveFolders()" class="flex-1 bg-midnight hover:bg-slate-800/80 border border-glassBorder hover:border-purple-500/40 py-2.5 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 text-slate-300">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Scan Root Folders
+                    </button>
+                </div>
+                <div id="folder-list" class="flex-1 overflow-y-auto space-y-2 pr-1 font-mono text-xs">
+                    <div class="h-full flex flex-col items-center justify-center text-slate-600 space-y-2 border border-dashed border-glassBorder rounded-xl">
+                        <i data-lucide="inbox" class="w-8 h-8 stroke-[1.5]"></i>
+                        <span class="text-[11px]">Hit 'Scan' to list Drive directories</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="lg:col-span-7 space-y-6 flex flex-col">
+            <section class="bg-glass border border-glassBorder rounded-2xl p-6 backdrop-blur-md relative glow-indigo">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-base font-extrabold text-gradient flex items-center gap-2">
+                            <i data-lucide="cpu" class="w-5 h-5 text-indigo-400"></i> 3. Hyper-Cloner Matrix
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-0.5">Automated deep-tree asynchronous Drive replication</p>
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-500 bg-midnight/80 px-2.5 py-1 rounded-md border border-glassBorder">clone.js</span>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                            <span>Source Folder URL</span>
+                            <span class="text-[10px] font-mono text-indigo-400">Auto-parses ID</span>
+                        </label>
+                        <input type="text" id="source-url" placeholder="https://drive.google.com/drive/folders/1aB2cD3eF4gH5iJ6kL7mN8oP9qR0sT1uV" class="w-full bg-midnight/90 border border-glassBorder rounded-xl px-4 py-3 text-xs font-mono text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                            <span>Destination Folder ID</span>
+                            <span class="text-[10px] font-mono text-slate-500">Your Drive Target</span>
+                        </label>
+                        <input type="text" id="dest-id" placeholder="Paste ID from Target Locator (Left panel)..." class="w-full bg-midnight/90 border border-glassBorder rounded-xl px-4 py-3 text-xs font-mono text-purple-300 focus:outline-none focus:border-purple-500 transition">
+                    </div>
+                    <button onclick="startCloneProcess()" id="clone-btn" class="w-full mt-2 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 active:scale-[0.99] font-bold text-sm py-4 rounded-xl transition-all shadow-xl shadow-indigo-500/10 flex items-center justify-center gap-2 tracking-wide cursor-pointer disabled:opacity-50">
+                        <i data-lucide="rocket" class="w-4 h-4"></i> ENGAGE REPLICATION PROTOCOL
+                    </button>
+                </div>
+            </section>
+
+            <section class="flex-1 bg-[#050810] border border-glassBorder rounded-2xl p-4 font-mono flex flex-col min-h-[260px] shadow-inner">
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-glassBorder/50 text-[11px] text-slate-500 font-sans">
+                    <span class="flex items-center gap-2 font-mono uppercase tracking-wider text-indigo-400/80">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5"></i> Telemetry Console
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span id="progress-text" class="text-slate-400 font-mono font-bold">0%</span>
+                        <div class="w-24 bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-pink-500 h-full w-0 transition-all duration-300"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="terminal-logs" class="flex-1 overflow-y-auto space-y-1.5 text-xs text-slate-300 pr-2">
+                    <div class="text-slate-600">[system]: EBEEDRIVE initialized. Awaiting API connection...</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        const API = {
+            base: 'http://localhost:3000/api',
+            async getStatus() {
+                try { const res = await fetch(`${this.base}/status`); return await res.json(); } 
+                catch { return { authenticated: false, error: 'Server unreachable' }; }
+            },
+            async getAuthUrl() {
+                const res = await fetch(`${this.base}/auth/url`);
+                return await res.json();
+            },
+            async verifyCode(code) {
+                const res = await fetch(`${this.base}/auth/verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+                return await res.json();
+            },
+            async listFolders() {
+                const res = await fetch(`${this.base}/drive/folders`);
+                return await res.json();
+            }
+        };
+
+        async function checkConnection() {
+            const pill = document.getElementById('connection-pill');
+            const dot = document.getElementById('status-dot');
+            const text = document.getElementById('status-text');
+            const authLocked = document.getElementById('auth-locked');
+            const authUnlocked = document.getElementById('auth-unlocked');
+            const status = await API.getStatus();
+
+            if (status.authenticated) {
+                pill.className = "flex items-center space-x-2.5 bg-emerald-500/10 border border-emerald-500/30 px-4 py-2 rounded-full";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
+                text.innerText = "Connected to Google";
+                text.className = "text-xs font-semibold tracking-wide text-emerald-300 font-mono";
+                authLocked.classList.add('hidden');
+                authUnlocked.classList.remove('hidden');
+            } else {
+                pill.className = "flex items-center space-x-2.5 bg-rose-500/10 border border-rose-500/30 px-4 py-2 rounded-full";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping";
+                text.innerText = "Disconnected";
+                text.className = "text-xs font-semibold tracking-wide text-rose-300 font-mono";
+                authLocked.classList.remove('hidden');
+                authUnlocked.classList.add('hidden');
+            }
+        }
+
+        function logTerminal(message, type = 'info') {
+            const term = document.getElementById('terminal-logs');
+            const div = document.createElement('div');
+            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+            
+            let colorClass = "text-slate-300";
+            if (type === 'success') colorClass = "text-emerald-400 font-bold";
+            if (type === 'error') colorClass = "text-rose-400 font-bold";
+            if (type === 'system') colorClass = "text-indigo-400";
+            if (type === 'warn') colorClass = "text-amber-400";
+
+            div.className = `leading-tight ${colorClass}`;
+            div.innerHTML = `<span class="text-slate-600">-[${time}]</span> ${message}`;
+            
+            term.appendChild(div);
+            term.scrollTop = term.scrollHeight;
+        }
+
+        async function requestAuthUrl() {
+            logTerminal("Requesting OAuth handshake link from backend...", "system");
+            const data = await API.getAuthUrl();
+            if (data.url) {
+                logTerminal(`URL obtained. Opening gatekeeper...`, "success");
+                window.open(data.url, '_blank');
+            } else {
+                logTerminal("Failed to get Google Auth URL. Check server logs.", "error");
+            }
+        }
+
+        async function submitAuthCode() {
+            const code = document.getElementById('auth-code-input').value.trim();
+            if (!code) return alert("Paste the code first!");
+            logTerminal("Sending OAuth authorization token for verification...", "system");
+            const res = await API.verifyCode(code);
+            if (res.success) {
+                logTerminal("Access tokens acquired & encrypted to tokens.json!", "success");
+                checkConnection();
+            } else {
+                logTerminal(`Verification rejected: ${res.error || 'Unknown Error'}`, "error");
+            }
+        }
+
+        async function fetchDriveFolders() {
+            logTerminal("Querying Google Drive API v3 for root directories...", "system");
+            const container = document.getElementById('folder-list');
+            container.innerHTML = '<div class="text-center py-4 text-slate-500 animate-pulse">Scanning Drive...</div>';
+            const res = await API.listFolders();
+
+            if (res.error) {
+                container.innerHTML = `<div class="text-rose-400 text-center py-4">❌ ${res.error}</div>`;
+                return logTerminal(`Directory fetch failed: ${res.error}`, "error");
+            }
+
+            if (!res.folders || res.folders.length === 0) {
+                container.innerHTML = '<div class="text-slate-500 text-center py-4">No folders found in Drive root.</div>';
+                return logTerminal("Scan finished: 0 folders found.", "warn");
+            }
+
+            container.innerHTML = '';
+            res.folders.forEach(f => {
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between p-2.5 rounded-xl bg-midnight/60 border border-glassBorder hover:border-purple-500/30 group transition";
+                item.innerHTML = `
+                    <div class="flex items-center space-x-2.5 overflow-hidden pr-2">
+                        <i data-lucide="folder" class="w-4 h-4 text-purple-400 flex-shrink-0"></i>
+                        <span class="truncate text-slate-200 font-sans text-xs font-medium">${f.name}</span>
+                    </div>
+                    <button onclick="injectDestId('${f.id}')" class="opacity-0 group-hover:opacity-100 px-2.5 py-1 bg-purple-500/20 hover:bg-purple-500/40 text-purple-300 rounded-lg text-[10px] uppercase font-bold tracking-wider transition flex-shrink-0">
+                        Use ID
+                    </button>
+                `;
+                container.appendChild(item);
+            });
+            lucide.createIcons();
+            logTerminal(`Populated ${res.folders.length} directories into Inspector.`, "success");
+        }
+
+        function injectDestId(id) {
+            document.getElementById('dest-id').value = id;
+            logTerminal(`Target set to folder ID: [${id}]`, "system");
+        }
+
+        // 🔥 THE PATCHED STREAMING LOGIC 🔥
+        function startCloneProcess() {
+            const src = document.getElementById('source-url').value.trim();
+            const dest = document.getElementById('dest-id').value.trim();
+
+            if (!src || !dest) return alert("Both Source URL and Destination ID are required!");
+
+            const btn = document.getElementById('clone-btn');
+            const progressBar = document.getElementById('progress-bar');
+            const progressText = document.getElementById('progress-text');
+
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> REPLICATING OVER MATRIX...`;
+            lucide.createIcons();
+
+            logTerminal(`Initializing Matrix Clone...`, "system");
+            logTerminal(`Source: ${src.substring(0, 35)}...`, "info");
+            logTerminal(`Target ID: ${dest}`, "info");
+            logTerminal(`Opening live stream socket to backend...`, "system");
+
+            progressBar.style.width = "0%";
+            progressText.innerText = "0%";
+
+            // Hook into backend Server-Sent Event Pipe
+            const stream = new EventSource(`${API.base}/clone/stream?src=${encodeURIComponent(src)}&dest=${encodeURIComponent(dest)}`);
+
+            stream.addEventListener("log", (e) => {
+                const data = JSON.parse(e.data);
+                logTerminal(data.text, data.type);
+            });
+
+            stream.addEventListener("progress", (e) => {
+                const data = JSON.parse(e.data);
+                progressBar.style.width = `${data.percent}%`;
+                progressText.innerText = `${data.percent}%`;
+            });
+
+            stream.addEventListener("complete", () => {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="rocket" class="w-4 h-4"></i> ENGAGE REPLICATION PROTOCOL`;
+                lucide.createIcons();
+                stream.close();
+            });
+
+            stream.addEventListener("error", (e) => {
+                const err = JSON.parse(e.data || '{"message": "Socket closed unexpectedly"}');
+                logTerminal(`❌ Matrix Failure: ${err.message}`, "error");
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="rocket" class="w-4 h-4"></i> ENGAGE REPLICATION PROTOCOL`;
+                lucide.createIcons();
+                stream.close();
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => { checkConnection(); });
+    </script>
+</body>
+</html>
